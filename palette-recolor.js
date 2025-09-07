@@ -67,16 +67,43 @@
   function getLuma(r,g,b){ return Math.round(0.2126*r + 0.7152*g + 0.0722*b); }
 
   async function paletteRecolor(img, character, slotColorName, returnBlob=true){
-    return new Promise(resolve=>{
+    return new Promise(async resolve=>{
+      let outlineImg = null;
+      if (character.outline) {
+        try {
+          outlineImg = await loadImage(character.outline);
+        } catch(e) {
+          console.warn(`Failed to load outline mask for ${character.name}: ${character.outline}`, e);
+          outlineImg = null;
+        }
+      }
+
       const run=()=>{
         try{
           const c=document.createElement('canvas'), x=c.getContext('2d',{willReadFrequently:true});
           c.width=img.naturalWidth; c.height=img.naturalHeight;
           x.drawImage(img,0,0);
           const d=x.getImageData(0,0,c.width,c.height), p=d.data;
+
+          let outlineData = null;
+          if (outlineImg) {
+            const oc = document.createElement('canvas');
+            const ox = oc.getContext('2d', { willReadFrequently: true });
+            oc.width = outlineImg.naturalWidth;
+            oc.height = outlineImg.naturalHeight;
+            ox.drawImage(outlineImg, 0, 0);
+            outlineData = ox.getImageData(0, 0, oc.width, oc.height).data;
+          }
+
           const hue=SLOT_HUES[slotColorName] ?? 240;
           const lerp=(a,b,t)=>Math.round(a+(b-a)*t);
           for(let i=0;i<p.length;i+=4){
+            // Cleanup stray pixels using outline mask
+            if (outlineData && outlineData[i] < 255) { // If mask pixel is not white
+              p[i+3] = 0; // Make pixel transparent
+              continue;
+            }
+
             const a=p[i+3]; if(a<5) continue;
             const r=p[i], g=p[i+1], b=p[i+2]; const y=getLuma(r,g,b);
             const hsl=rgbToHsl(r,g,b);

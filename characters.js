@@ -1,6 +1,6 @@
 // Character data and management
 const characters = [
-    { name: 'Warrior', img: '/character1.png', baseHue: 240, stats: { strength: 9, speed: 5, magic: 2, armour: 8 } },
+    { name: 'Warrior', img: '/character1.png', outline: '/character1_outline.png', baseHue: 240, stats: { strength: 9, speed: 5, magic: 2, armour: 8 } },
     { 
         name: 'Archer', 
         genders: {
